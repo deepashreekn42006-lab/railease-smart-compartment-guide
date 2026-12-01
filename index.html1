@@ -1,0 +1,503 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>RailEase</title>
+
+<style>
+* {
+  box-sizing: border-box;
+}
+
+body {
+  margin: 0;
+  font-family: Arial, sans-serif;
+  background: #f1f5f9;
+  color: #172033;
+}
+
+header {
+  background: #102b52;
+  color: white;
+  padding: 24px;
+  text-align: center;
+}
+
+header h1 {
+  margin: 0 0 8px;
+}
+
+header p {
+  margin: 0;
+  color: #d5e5ff;
+}
+
+.container {
+  max-width: 1100px;
+  margin: auto;
+  padding: 20px;
+}
+
+.panel {
+  background: white;
+  padding: 20px;
+  margin-bottom: 18px;
+  border-radius: 14px;
+  box-shadow: 0 3px 12px #00000010;
+}
+
+.train-track {
+  display: flex;
+  align-items: stretch;
+  gap: 8px;
+  overflow-x: auto;
+  padding: 15px 5px;
+}
+
+.engine, .coach {
+  min-width: 135px;
+  padding: 18px 12px;
+  border: 3px solid #cbd5e1;
+  border-radius: 12px;
+  text-align: center;
+  background: #eaf2ff;
+}
+
+.engine {
+  background: #dce8f8;
+  font-size: 28px;
+}
+
+.coach h3 {
+  margin: 0 0 8px;
+}
+
+.coach .count {
+  font-size: 25px;
+  font-weight: bold;
+}
+
+.coach .percent {
+  margin-top: 8px;
+}
+
+.coach.low {
+  background: #dcfce7;
+  border-color: #16a34a;
+}
+
+.coach.medium {
+  background: #fef3c7;
+  border-color: #eab308;
+}
+
+.coach.high {
+  background: #fee2e2;
+  border-color: #dc2626;
+}
+
+.coach.recommended {
+  outline: 4px solid #2563eb;
+  outline-offset: 2px;
+}
+
+.cards {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(220px, 1fr));
+  gap: 15px;
+}
+
+.stat {
+  background: #f8fafc;
+  padding: 14px;
+  border-radius: 10px;
+  text-align: center;
+}
+
+.stat strong {
+  display: block;
+  font-size: 26px;
+  margin-top: 6px;
+}
+
+.coach-detail {
+  border: 1px solid #dbe3ed;
+  border-radius: 10px;
+  padding: 15px;
+  margin-top: 12px;
+}
+
+button {
+  border: 0;
+  border-radius: 8px;
+  padding: 10px 12px;
+  margin: 5px 3px;
+  cursor: pointer;
+  font-weight: bold;
+  background: #2563eb;
+  color: white;
+}
+
+button:hover {
+  opacity: 0.85;
+}
+
+.enter {
+  background: #16a34a;
+}
+
+.exit {
+  background: #dc2626;
+}
+
+.reset {
+  background: #475569;
+}
+
+.simulate {
+  background: #7c3aed;
+}
+
+#recommendation {
+  background: #dcfce7;
+  border: 2px solid #16a34a;
+  padding: 18px;
+  border-radius: 12px;
+  font-size: 20px;
+  font-weight: bold;
+}
+
+#log {
+  max-height: 220px;
+  overflow-y: auto;
+}
+
+.log-item {
+  padding: 8px;
+  border-bottom: 1px solid #e5e7eb;
+}
+
+.note {
+  background: #eff6ff;
+  border-left: 4px solid #2563eb;
+  padding: 12px;
+  border-radius: 6px;
+}
+
+footer {
+  text-align: center;
+  padding: 20px;
+  color: #64748b;
+}
+
+@media (max-width: 600px) {
+  .container {
+    padding: 10px;
+  }
+
+  .panel {
+    padding: 14px;
+  }
+}
+</style>
+</head>
+
+<body>
+
+<header>
+  <h1>🚆 RailEase</h1>
+  <p>Smart Train Coach Occupancy & Boarding Assistant</p>
+  <p>Know your coach before you board.</p>
+</header>
+
+<div class="container">
+
+  <section class="panel">
+    <h2>🚉 Train Information</h2>
+    <p><strong>Train:</strong> Demo Express</p>
+    <p><strong>Station:</strong> Demo Station</p>
+    <p><strong>Mode:</strong> Software Simulation</p>
+  </section>
+
+  <section class="panel">
+    <h2>🚆 Virtual Train Track</h2>
+    <p>Coach crowd levels are shown by colors.</p>
+
+    <div class="train-track" id="trainTrack">
+      <div class="engine">🚂<br>Engine</div>
+    </div>
+  </section>
+
+  <section class="panel">
+    <h2>📊 Passenger Summary</h2>
+    <div class="cards">
+      <div class="stat">
+        Total Passengers
+        <strong id="totalPassengers">0</strong>
+      </div>
+
+      <div class="stat">
+        Passengers Entered
+        <strong id="totalEntered">0</strong>
+      </div>
+
+      <div class="stat">
+        Passengers Exited
+        <strong id="totalExited">0</strong>
+      </div>
+    </div>
+  </section>
+
+  <section class="panel">
+    <h2>💡 Smart Recommendation</h2>
+    <div id="recommendation">
+      Checking coaches...
+    </div>
+  </section>
+
+  <section class="panel">
+    <h2>👥 Coach Passenger Readings</h2>
+    <p>Use the buttons to simulate passengers entering and exiting.</p>
+    <div id="coachDetails"></div>
+  </section>
+
+  <section class="panel">
+    <h2>🎮 Simulation Controls</h2>
+
+    <button class="simulate" onclick="simulateStation()">
+      Simulate Station Activity
+    </button>
+
+    <button class="reset" onclick="resetSimulation()">
+      Reset Simulation
+    </button>
+
+    <p class="note">
+      All passenger numbers on this website are simulated.
+      They are not real train or sensor readings.
+    </p>
+  </section>
+
+  <section class="panel">
+    <h2>📝 Passenger Movement Event Log</h2>
+    <div id="log">
+      <div class="log-item">Simulation started.</div>
+    </div>
+  </section>
+
+</div>
+
+<footer>
+  RailEase | Student Buildathon Prototype
+</footer>
+
+<script>
+const capacity = 120;
+
+const initialCounts = {
+  S1: 105,
+  S2: 45,
+  S3: 92,
+  S4: 24
+};
+
+let coaches = { ...initialCounts };
+let entered = 0;
+let exited = 0;
+
+function getPercent(count) {
+  return (count / capacity) * 100;
+}
+
+function getStatus(count) {
+  const percent = getPercent(count);
+
+  if (percent >= 80) return "high";
+  if (percent >= 60) return "medium";
+  return "low";
+}
+
+function getStatusText(count) {
+  const status = getStatus(count);
+
+  if (status === "high") return "🔴 Crowded";
+  if (status === "medium") return "🟡 Moderate";
+  return "🟢 Less crowded";
+}
+
+function getTotal() {
+  return Object.values(coaches).reduce((sum, count) => sum + count, 0);
+}
+
+function getRecommendedCoach() {
+  return Object.keys(coaches).reduce((best, coach) => {
+    return coaches[coach] < coaches[best] ? coach : best;
+  });
+}
+
+function renderTrain() {
+  const track = document.getElementById("trainTrack");
+
+  track.innerHTML = '<div class="engine">🚂<br>Engine</div>';
+
+  Object.keys(coaches).forEach(coach => {
+    const count = coaches[coach];
+    const percent = getPercent(count);
+    const status = getStatus(count);
+    const recommended = coach === getRecommendedCoach();
+
+    const box = document.createElement("div");
+    box.className = "coach " + status +
+      (recommended ? " recommended" : "");
+
+    box.innerHTML = `
+      <h3>${coach}</h3>
+      <div class="count">${count} 👥</div>
+      <div class="percent">${percent.toFixed(1)}% full</div>
+      <div>${getStatusText(count)}</div>
+      ${recommended ? "<p>⭐ Recommended</p>" : ""}
+    `;
+
+    track.appendChild(box);
+  });
+}
+
+function renderDetails() {
+  const details = document.getElementById("coachDetails");
+
+  details.innerHTML = "";
+
+  Object.keys(coaches).forEach(coach => {
+    const count = coaches[coach];
+    const percent = getPercent(count);
+
+    const card = document.createElement("div");
+    card.className = "coach-detail";
+
+    card.innerHTML = `
+      <h3>${coach} Coach</h3>
+      <p>Passengers: <strong>${count}</strong> / ${capacity}</p>
+      <p>Occupancy: <strong>${percent.toFixed(1)}%</strong></p>
+      <p>Crowd Level: ${getStatusText(count)}</p>
+
+      <button class="enter" onclick="changePassengers('${coach}', 1)">
+        +1 Enter
+      </button>
+
+      <button class="exit" onclick="changePassengers('${coach}', -1)">
+        -1 Exit
+      </button>
+
+      <button class="enter" onclick="changePassengers('${coach}', 5)">
+        +5 Enter
+      </button>
+
+      <button class="exit" onclick="changePassengers('${coach}', -5)">
+        -5 Exit
+      </button>
+    `;
+
+    details.appendChild(card);
+  });
+}
+
+function renderSummary() {
+  document.getElementById("totalPassengers").textContent = getTotal();
+  document.getElementById("totalEntered").textContent = entered;
+  document.getElementById("totalExited").textContent = exited;
+}
+
+function renderRecommendation() {
+  const best = getRecommendedCoach();
+  const count = coaches[best];
+  const percent = getPercent(count);
+
+  document.getElementById("recommendation").innerHTML = `
+    ⭐ Recommended Coach: ${best}<br>
+    ${count} passengers out of ${capacity}<br>
+    Occupancy: ${percent.toFixed(1)}%<br>
+    ${getStatusText(count)}<br>
+    <small>Comparatively less crowded based on simulated readings.</small>
+  `;
+}
+
+function renderAll() {
+  renderTrain();
+  renderDetails();
+  renderSummary();
+  renderRecommendation();
+}
+
+function addLog(message) {
+  const log = document.getElementById("log");
+  const item = document.createElement("div");
+
+  item.className = "log-item";
+  item.textContent = message;
+
+  log.prepend(item);
+}
+
+function changePassengers(coach, amount) {
+  const oldCount = coaches[coach];
+
+  // Don't allow counts below zero or above capacity.
+  const newCount = Math.max(0, Math.min(capacity, oldCount + amount));
+
+  const actualChange = newCount - oldCount;
+
+  if (actualChange === 0) {
+    addLog(coach + ": no change (limit reached).");
+    return;
+  }
+
+  coaches[coach] = newCount;
+
+  if (actualChange > 0) {
+    entered += actualChange;
+    addLog(actualChange + " entered " + coach + ".");
+  } else {
+    exited += Math.abs(actualChange);
+    addLog(Math.abs(actualChange) + " exited " + coach + ".");
+  }
+
+  renderAll();
+}
+
+function simulateStation() {
+  // Simulate 20 random passenger movements.
+  for (let i = 0; i < 20; i++) {
+    const coachNames = Object.keys(coaches);
+    const coach = coachNames[Math.floor(Math.random() * coachNames.length)];
+
+    // Randomly select entry or exit.
+    const entering = Math.random() < 0.5;
+    const amount = Math.random() < 0.5 ? 1 : 2;
+
+    if (entering) {
+      changePassengers(coach, amount);
+    } else {
+      changePassengers(coach, -amount);
+    }
+  }
+
+  addLog("Station simulation completed.");
+}
+
+function resetSimulation() {
+  coaches = { ...initialCounts };
+  entered = 0;
+  exited = 0;
+
+  document.getElementById("log").innerHTML =
+    '<div class="log-item">Simulation reset to starting values.</div>';
+
+  renderAll();
+}
+
+renderAll();
+</script>
+
+</body>
+</html>
